@@ -66,7 +66,7 @@ footer { color: var(--text-2); font-size: 13px; text-align: center; padding: 24p
 <header class="hero"><div class="wrap">
 <h1>SHM Meeting Room Booking — System Summary</h1>
 <p>What the system is, how it works, and how to look after it.</p>
-<div class="meta">Status as of 17 November 2026 · Live at <a href="https://sw2n.github.io/SHM-room-booking/">https://sw2n.github.io/SHM-room-booking/</a></div>
+<div class="meta">Status as of 9 December 2026 · Live at <a href="https://sw2n.github.io/SHM-room-booking/">https://sw2n.github.io/SHM-room-booking/</a></div>
 </div></header>
 <main>
 
@@ -143,6 +143,7 @@ This stops two people filling in the form for the same slot.</p>
 <table>
 <tr><th style="width:30%">Step</th><th>What happens</th></tr>
 <tr><td>Check in</td><td>The owner presses <b>Check in</b> any time on the day of the booking, up to <b>15 minutes after the start</b>.</td></tr>
+<tr><td>Same-day bookings</td><td>A booking made on the same day it takes place needs <b>no check-in</b>: the screens say "No check-in needed", it is never released and never counts as a no-show. Moving it to another day makes it need a check-in again.</td></tr>
 <tr><td>No-show</td><td>If nobody checks in by start + 15 minutes, the booking becomes a <i>no-show</i> and the room is released for others.</td></tr>
 <tr><td>Ban</td><td><b>2 no-shows in a row</b> pause that person's booking for <b>4 hours</b>, and all their future bookings that aren't checked in are cancelled (repeat series included).
 Any check-in resets the count.</td></tr>
@@ -317,6 +318,7 @@ Database changes are migration files in <code>supabase/migrations</code>, with t
 <tr><td>17 Nov 2026</td><td>Home Screen icon (round meeting table) and name SHMRoom. Password reset by admins (temporary password, forced change), because the built-in email can't reach staff.</td></tr>
 <tr><td>17 Nov 2026</td><td>User management: staff list with fixed departments. Sign-up first limited to the list, then opened again the same day because it blocked new staff: listed people sign up with email + password, new people give name and department and join the list. Disabling shows upcoming bookings to hand over first, then cancels the rest. Admin panel in tabs. Database tests isolated from live bookings.</td></tr>
 <tr><td>17 Nov 2026</td><td>Email connected (custom SMTP, Gmail sahamitadmin@gmail.com, sender "Sahamit Admin"). Forgot password emails a reset link to the person; admin reset stays as the backup. Tested end to end the same day: the email arrives and the link sets a new password.</td></tr>
+<tr><td>9 Dec 2026</td><td>No check-in for bookings made on the same day they take place: people who book and use a room today don't need to worry about being released or paused.</td></tr>
 </table>
 </div></details>
 
