@@ -82,6 +82,7 @@ export function MyBookings({ onClose, onOpenBooking }: { onClose: () => void; on
         <button className="link mine-title" onClick={() => onOpenBooking(b.id)}>{b.title}</button>
         <span className="muted small">{bkkTime(b.starts_at)}–{bkkTime(b.ends_at)} · {lang === 'th' ? b.room_name_th : b.room_name_en}</span>
         {b.status === 'checked_in' && <span className="state free">{t('checkedIn', lang)}</span>}
+        {b.status === 'confirmed' && b.needs_check_in === false && <span className="muted small">{t('noCheckInNeeded', lang)}</span>}
         {can?.checkIn && <button className="primary" onClick={() => doCheckIn(b)}>{t('checkIn', lang)}</button>}
       </li>
     )

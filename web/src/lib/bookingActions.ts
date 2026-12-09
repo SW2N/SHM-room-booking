@@ -15,7 +15,7 @@ export function allowedActions(b: Booking, me: { id: string; role: 'user' | 'adm
   const started = now >= start
   const ended = now >= end
   return {
-    checkIn: b.status === 'confirmed' && now >= dayStart && now.getTime() <= start.getTime() + 15 * 60_000,
+    checkIn: b.status === 'confirmed' && b.needs_check_in !== false && now >= dayStart && now.getTime() <= start.getTime() + 15 * 60_000,
     edit: !active || ended ? false : started || b.status === 'checked_in' ? 'titleEnd' : 'full',
     cancel: active && !ended,
     handOver: b.status === 'confirmed' && !started,

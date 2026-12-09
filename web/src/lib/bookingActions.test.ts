@@ -15,6 +15,9 @@ describe('allowedActions', () => {
   it('not the day before', () => {
     expect(allowedActions(b(), me, at('2026-11-23T23:59:00+07:00')).checkIn).toBe(false)
   })
+  it('no check-in for a booking made the same day it takes place', () => {
+    expect(allowedActions(b({ needs_check_in: false }), me, at('2026-11-24T14:00:00+07:00')).checkIn).toBe(false)
+  })
   it('not more than 15 minutes after the start', () => {
     expect(allowedActions(b(), me, at('2026-11-24T14:16:00+07:00')).checkIn).toBe(false)
   })

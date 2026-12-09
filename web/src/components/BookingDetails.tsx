@@ -51,7 +51,7 @@ export function BookingDetails({ bookingId, onClose, onEdit }: {
         <dt>{t('room', lang)}</dt><dd>{room} · {t('floor', lang)} {b.floor}</dd>
         <dt>{t('date', lang)}</dt><dd>{formatRange(b.starts_at, b.ends_at, opts)}</dd>
         <dt>{t('bookedBy', lang)}</dt><dd>{b.owner_name}{b.owner_department ? ` · ${b.owner_department}` : ''}</dd>
-        <dt>{t('status', lang)}</dt><dd>{t(`st_${b.status}` as StringKey, lang)}{b.series_id ? ` · ${t('repeat', lang)}` : ''}</dd>
+        <dt>{t('status', lang)}</dt><dd>{t(`st_${b.status}` as StringKey, lang)}{b.status === 'confirmed' && b.needs_check_in === false ? ` · ${t('noCheckInNeeded', lang)}` : ''}{b.series_id ? ` · ${t('repeat', lang)}` : ''}</dd>
       </dl>
 
       {step === 'main' && (

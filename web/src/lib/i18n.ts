@@ -95,6 +95,7 @@ const STRINGS = {
   notBooked: { th: 'วันที่จองไม่ได้', en: "Dates that couldn't be booked" },
   holdingSlot: { th: 'กันห้องนี้ไว้ให้คุณระหว่างกรอกข้อมูล', en: 'This slot is held for you while you fill this in.' },
   checkIn: { th: 'เช็กอิน', en: 'Check in' },
+  noCheckInNeeded: { th: 'ไม่ต้องเช็กอิน', en: 'No check-in needed' },
   checkedIn: { th: 'เช็กอินแล้ว', en: 'Checked in' },
   edit: { th: 'แก้ไข', en: 'Edit' },
   cancelBooking: { th: 'ยกเลิกการจอง', en: 'Cancel booking' },

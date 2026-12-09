@@ -20,6 +20,10 @@ const MESSAGES: Record<string, { th: string; en: string }> = {
   NOT_ADMIN: { th: 'ทำได้เฉพาะผู้ดูแลเท่านั้น', en: 'Only admins can do this.' },
   NOT_FOUND: { th: 'ไม่พบรายการนี้', en: "That item couldn't be found." },
   NOT_ACTIVE: { th: 'การจองนี้เปลี่ยนแปลงไม่ได้แล้ว', en: "This booking can't be changed anymore." },
+  NO_CHECK_IN_NEEDED: {
+    th: 'การจองที่จองและใช้ในวันเดียวกันไม่ต้องเช็กอิน',
+    en: 'Bookings made on the day they take place need no check-in.',
+  },
   CHECKIN_WINDOW: {
     th: 'เช็กอินได้ในวันที่จอง จนถึง 15 นาทีหลังเวลาเริ่ม',
     en: 'Check in on the day of the booking, up to 15 minutes after it starts.',

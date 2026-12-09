@@ -26,6 +26,8 @@ export type Booking = {
   ends_at: string
   status: 'confirmed' | 'checked_in' | 'no_show' | 'cancelled'
   checked_in_at: string | null
+  /** False when the booking was made on the same (Bangkok) day it takes place: no check-in, never released as a no-show. */
+  needs_check_in: boolean
   handover_unseen: boolean
   room_name_en: string
   room_name_th: string
