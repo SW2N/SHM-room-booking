@@ -5,7 +5,9 @@ import { errorMessage } from '../lib/errors'
 import { t } from '../lib/i18n'
 import { useSession } from '../state/session'
 import { supabase } from '../supabase'
+import { useData } from '../state/data'
 import { HolidayTable } from './HolidayTable'
+import { RepairList } from './RepairList'
 import { UserTable } from './UserTable'
 import { Modal } from './Modal'
 import { useToast } from './Toast'
@@ -17,7 +19,9 @@ export function AdminPanel({ onClose }: { onClose: () => void }) {
   const toast = useToast()
   const [bans, setBans] = useState<BanRow[]>([])
   const [email, setEmail] = useState('')
-  const [tab, setTab] = useState<'users' | 'holidays' | 'paused'>('users')
+  const { repairs } = useData()
+  const [tab, setTab] = useState<'users' | 'holidays' | 'paused' | 'repairs'>('users')
+  const reported = repairs.filter((r) => r.status === 'open').length
 
   const loadBans = useCallback(async () => {
     const { data } = await supabase
@@ -52,10 +56,11 @@ export function AdminPanel({ onClose }: { onClose: () => void }) {
   return (
     <Modal open wide="extra" title={t('admin', lang)} onClose={onClose}>
       <div className="tabs" role="tablist">
-        {(['users', 'holidays', 'paused'] as const).map((k) => (
+        {(['users', 'holidays', 'paused', 'repairs'] as const).map((k) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'tab active' : 'tab'} onClick={() => setTab(k)}>
-            {t(k === 'users' ? 'users' : k === 'holidays' ? 'holidays' : 'bannedPeople', lang)}
+            {t(k === 'users' ? 'users' : k === 'holidays' ? 'holidays' : k === 'repairs' ? 'repairs' : 'bannedPeople', lang)}
             {k === 'paused' && bans.length > 0 && <span className="badge">{bans.length}</span>}
+            {k === 'repairs' && reported > 0 && <span className="badge">{reported}</span>}
           </button>
         ))}
       </div>
@@ -75,6 +80,13 @@ export function AdminPanel({ onClose }: { onClose: () => void }) {
       )}
 
       {tab === 'holidays' && <div role="tabpanel"><HolidayTable /></div>}
+
+      {tab === 'repairs' && (
+        <section role="tabpanel">
+          <h3>{t('unfinishedRepairs', lang)}</h3>
+          {repairs.length === 0 ? <p className="muted">{t('noOpenRepairs', lang)}</p> : <RepairList repairs={repairs} withRoom />}
+        </section>
+      )}
 
       {tab === 'paused' && (
         <section role="tabpanel">

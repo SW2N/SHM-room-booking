@@ -37,6 +37,12 @@ const MESSAGES: Record<string, { th: string; en: string }> = {
   BAD_DEPARTMENT: { th: 'แผนกไม่อยู่ในรายการ', en: "That department isn't on the list." },
   BAD_ROLE: { th: 'สิทธิ์ต้องเป็น พนักงาน หรือ ผู้ดูแล', en: 'Role must be Staff or Admin.' },
   CANNOT_CHANGE_SELF: { th: 'คุณเปลี่ยนสิทธิ์หรือปิดบัญชีของตัวเองไม่ได้', en: "You can't demote or disable your own account." },
+  BAD_ITEM: { th: 'ใส่ชื่ออุปกรณ์ (ไม่เกิน 80 ตัวอักษร) และจำนวนตั้งแต่ 1', en: 'Give each item a name (up to 80 characters) and a quantity of 1 or more.' },
+  DUPLICATE_ITEM: { th: 'มีชื่ออุปกรณ์นี้ในห้องแล้ว', en: 'This room already lists an item with that name.' },
+  DESCRIPTION_REQUIRED: { th: 'บอกว่าเสียหรือมีปัญหาอะไร', en: "Say what's wrong." },
+  DESCRIPTION_TOO_LONG: { th: 'เขียนได้ไม่เกิน 500 ตัวอักษร', en: 'Keep it to 500 characters.' },
+  BAD_STATUS: { th: 'สถานะไม่ถูกต้อง', en: "That status isn't valid." },
+  NOTE_TOO_LONG: { th: 'หมายเหตุยาวได้ไม่เกิน 500 ตัวอักษร', en: 'Keep the note to 500 characters.' },
   // Supabase Auth refuses a disabled (banned) account with this message.
   'User is banned': { th: 'บัญชีนี้ถูกปิดใช้งาน ติดต่อผู้ดูแลระบบ', en: 'This account has been disabled. Contact an admin.' },
   'Invalid login credentials': { th: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง', en: 'Wrong email or password.' },

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { Booking, Hold, Holiday, Room } from '../lib/api'
+import type { Booking, Hold, Holiday, Repair, Room, RoomItem } from '../lib/api'
 import { addDays, todayBkk, toTimestamp } from '../lib/dates'
 import { fetchAllPages, makeKeyedDebouncer } from '../lib/loading'
 import { supabase } from '../supabase'
@@ -12,9 +12,14 @@ type DataValue = {
   /** The signed-in person's own upcoming bookings, with no date limit. */
   mine: Booking[]
   holds: Hold[]
+  /** Every room's current equipment, in display order. */
+  items: RoomItem[]
+  /** Repairs not finished yet (reported or being repaired), in every room. */
+  repairs: Repair[]
   loading: boolean
   setRange: (from: string, to: string) => void
   reload: () => Promise<void>
+  reloadRooms: () => Promise<void>
 }
 
 const Ctx = createContext<DataValue | null>(null)
@@ -31,6 +36,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [bookings, setBookings] = useState<Booking[]>([])
   const [mine, setMine] = useState<Booking[]>([])
   const [holds, setHolds] = useState<Hold[]>([])
+  const [items, setItems] = useState<RoomItem[]>([])
+  const [repairs, setRepairs] = useState<Repair[]>([])
   const [loading, setLoading] = useState(true)
   const [range, setRangeState] = useState(() => ({ from: addDays(todayBkk(), -7), to: addDays(todayBkk(), 45) }))
   const rangeRef = useRef(range)
@@ -87,9 +94,25 @@ export function DataProvider({ children }: { children: ReactNode }) {
     if (!error) setHolidays((data as Holiday[]) ?? [])
   }, [])
 
+  const loadItems = useCallback(async () => {
+    const { data, error } = await supabase.from('room_items').select('id, room_code, name, quantity, note, sort')
+      .is('removed_at', null).order('room_code').order('sort')
+    if (!error) setItems((data as RoomItem[]) ?? [])
+  }, [])
+
+  const loadRepairs = useCallback(async () => {
+    const { data, error } = await supabase.from('repair_details').select('*').in('status', ['open', 'in_progress']).order('created_at')
+    if (!error) setRepairs((data as Repair[]) ?? [])
+  }, [])
+
+  /** Equipment lists and unfinished repairs (after a save, or anyone's change). */
+  const reloadRooms = useCallback(async () => {
+    await Promise.all([loadItems(), loadRepairs()])
+  }, [loadItems, loadRepairs])
+
   const reload = useCallback(async () => {
-    await Promise.all([loadBookings(), loadMine(), loadHolds(), loadHolidays()])
-  }, [loadBookings, loadMine, loadHolds, loadHolidays])
+    await Promise.all([loadBookings(), loadMine(), loadHolds(), loadHolidays(), loadItems(), loadRepairs()])
+  }, [loadBookings, loadMine, loadHolds, loadHolidays, loadItems, loadRepairs])
 
   useEffect(() => {
     if (!session) return
@@ -122,6 +145,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
         later('mine', () => void loadMine())
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'holds' }, () => later('holds', () => void loadHolds()))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'room_items' }, () => later('items', () => void loadItems()))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'repair_requests' }, () => later('repairs', () => void loadRepairs()))
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') void reload()
       })
@@ -138,15 +163,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('online', catchUp)
       void supabase.removeChannel(channel)
     }
-  }, [session, loadBookings, loadMine, loadHolds, reload])
+  }, [session, loadBookings, loadMine, loadHolds, loadItems, loadRepairs, reload])
 
   const setRange = useCallback((from: string, to: string) => {
     setRangeState((r) => (from < r.from || to > r.to ? { from: from < r.from ? from : r.from, to: to > r.to ? to : r.to } : r))
   }, [])
 
   const value = useMemo(
-    () => ({ rooms, holidays, bookings, mine, holds, loading, setRange, reload }),
-    [rooms, holidays, bookings, mine, holds, loading, setRange, reload],
+    () => ({ rooms, holidays, bookings, mine, holds, items, repairs, loading, setRange, reload, reloadRooms }),
+    [rooms, holidays, bookings, mine, holds, items, repairs, loading, setRange, reload, reloadRooms],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

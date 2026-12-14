@@ -9,19 +9,23 @@ import { calendarNow, calendarTitle, fromFloating, toEvents, viewDate } from '..
 import { addDays, isoWeekday } from '../lib/dates'
 import { t } from '../lib/i18n'
 import { buildingTone, roomName, type Search } from '../lib/search'
+import { unfinishedIn } from '../lib/repairs'
 import { hourBand } from '../lib/timeline'
 import { useData } from '../state/data'
 import { useSession } from '../state/session'
 
-export function RoomCalendar({ room, search, onSlotClick, onEventClick, onDateChange }: {
+export function RoomCalendar({ room, search, onSlotClick, onEventClick, onDateChange, onRoomInfo }: {
   room: string
   search: Search
   onSlotClick: (startIso: string, endIso: string) => void
   onEventClick: (bookingId: string) => void
   onDateChange: (date: string) => void
+  /** Opens the room's equipment and repairs. */
+  onRoomInfo?: () => void
 }) {
   const { lang, opts, profile, isAdmin } = useSession()
-  const { rooms, bookings, holds, holidays, setRange } = useData()
+  const { rooms, bookings, holds, holidays, repairs, setRange } = useData()
+  const openRepairs = unfinishedIn(room, repairs).length
   const ref = useRef<FullCalendar>(null)
   const holidaySet = useMemo(() => new Set(holidays.map((h) => h.day)), [holidays])
   const r = rooms.find((x) => x.code === room)
@@ -51,7 +55,17 @@ export function RoomCalendar({ room, search, onSlotClick, onEventClick, onDateCh
 
   return (
     <section className="calendar panel">
-      {r && <h3 className={`room-head tone-${buildingTone(r.building)}`}>{roomName(r, lang)} <span>· {r.building === 'Korn Thong' ? t('kornThong', lang) : t('academy', lang)}</span></h3>}
+      {r && (
+        <h3 className={`room-head tone-${buildingTone(r.building)}`}>
+          {roomName(r, lang)} <span>· {r.building === 'Korn Thong' ? t('kornThong', lang) : t('academy', lang)}</span>
+          {onRoomInfo && (
+            <button className="room-info-btn" onClick={onRoomInfo}>
+              {t('roomInfo', lang)}
+              {openRepairs > 0 && <span className="badge" aria-label={t('openRepairsCount', lang).replace('{n}', String(openRepairs))}>{openRepairs}</span>}
+            </button>
+          )}
+        </h3>
+      )}
       <FullCalendar
         ref={ref}
         plugins={[timeGridPlugin, dayGridPlugin, interactionPlugin]}

@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { createBooking, createSeries, updateBooking, type SeriesResult } from '../lib/api'
 import { SLOTS, toTimestamp } from '../lib/dates'
 import { errorMessage } from '../lib/errors'
-import { t } from '../lib/i18n'
+import { t, type StringKey } from '../lib/i18n'
 import { defaultRepeat, skipText, toRule, type RepeatForm } from '../lib/recurrence'
+import { unfinishedIn } from '../lib/repairs'
 import { roomName } from '../lib/search'
 import { useData } from '../state/data'
 import { useSession } from '../state/session'
@@ -34,7 +35,7 @@ export function BookingForm({ init, onClose, onBanned, onSaved }: {
   onSaved?: (room: string, date: string) => void
 }) {
   const { lang, opts, isAdmin } = useSession()
-  const { rooms, reload } = useData()
+  const { rooms, repairs = [], reload } = useData()
   const toast = useToast()
   const mode = init.mode ?? 'new'
   const [room, setRoom] = useState(init.room)
@@ -106,6 +107,12 @@ export function BookingForm({ init, onClose, onBanned, onSaved }: {
             {rooms.map((r) => <option key={r.code} value={r.code}>{roomName(r, lang)} · {r.seats_min}–{r.seats_max}</option>)}
           </select>
         </label>
+        {unfinishedIn(room, repairs).length > 0 && (
+          <p className="warn small" role="status">
+            {t('roomRepairWarning', lang)}{' '}
+            {unfinishedIn(room, repairs).map((x) => `${x.item_name ?? t('somethingElse', lang)} (${t(`rp_${x.status}` as StringKey, lang)})`).join(', ')}
+          </p>
+        )}
         <div className="row">
           <DateField label={t('date', lang)} value={date} opts={opts} disabled={locked} onChange={setDate} />
           <label>{t('start', lang)}

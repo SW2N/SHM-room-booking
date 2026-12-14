@@ -58,7 +58,7 @@ button.danger { color: var(--danger); border-color: var(--danger); }
 button.link { border: none; background: none; color: var(--accent-text); padding: 0; }
 button.link:hover { text-decoration: underline; background: none; }
 button.icon { border: none; background: none; font-size: 20px; line-height: 1; padding: 2px 6px; }
-input, select { border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 6px 10px; background: var(--surface); min-height: 34px; }
+input, select, textarea { border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 6px 10px; background: var(--surface); min-height: 34px; }
 input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 label { display: flex; flex-direction: column; gap: var(--s1); font-size: 13px; color: var(--text-2); }
 .form { display: flex; flex-direction: column; gap: var(--s3); }
@@ -303,3 +303,28 @@ table.sheet td:last-child { width: 32px; text-align: center; vertical-align: mid
 button.danger-link { color: var(--danger); font-size: 14px; padding: 4px; }
 .sheet-foot { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
 .sheet-foot .muted { margin-left: auto; }
+
+/* Room equipment and repairs */
+textarea { font: inherit; resize: vertical; }
+.warn { color: var(--held-text); background: #fdf1d8; padding: var(--s2) var(--s3); border-radius: var(--radius); margin: 0; }
+.calendar h3.room-head { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+.calendar h3.room-head .room-info-btn { margin-left: auto; font-size: 13px; padding: 4px 10px; color: var(--text); }
+.room-repair { color: var(--held-text); }
+.room-info { margin-bottom: var(--s4); }
+.room-info-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+ul.equipment li { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; padding: 4px 0; border-bottom: 1px solid var(--border); }
+input.qty { width: 72px; min-width: 0; }
+table.sheet input.qty { min-width: 0; }
+.pill { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; }
+.pill.rp-open { background: var(--danger-soft); color: var(--danger); }
+.pill.rp-in_progress { background: var(--held); color: var(--held-text); }
+.pill.rp-fixed { background: var(--free-soft); color: var(--free); }
+.pill.rp-closed { background: var(--taken-soft); color: var(--text-2); }
+.repair-list { gap: 0; }
+.repair-row { padding: var(--s2) 0; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 2px; }
+.repair-head { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+.repair-text { margin: 0; }
+.repair-text, .repair-note { white-space: pre-wrap; }
+.repair-note { margin: 0; color: var(--accent-text); background: var(--accent-soft); padding: 4px var(--s2); border-radius: var(--radius); font-size: 13px; }
+.repair-admin { align-items: flex-end; margin-top: var(--s1); }
+.repair-admin label.grow { flex: 1 1 200px; }

@@ -47,6 +47,28 @@ export type Hold = {
   expires_at: string
   holder_name: string
 }
+/** Something kept in a room (TV, projector, chairs...). Removed items stay in the database for old repair reports. */
+export type RoomItem = { id: string; room_code: string; name: string; quantity: number; note: string | null; sort: number }
+export type RepairStatus = 'open' | 'in_progress' | 'fixed' | 'closed'
+/** A repair report as the screens read it (view repair_details). item_id null = something not on the room's list. */
+export type Repair = {
+  id: string
+  room_code: string
+  item_id: string | null
+  item_name: string | null
+  description: string
+  status: RepairStatus
+  admin_note: string | null
+  created_at: string
+  updated_at: string
+  resolved_at: string | null
+  reported_by: string | null
+  reporter_name: string | null
+  handler_name: string | null
+  room_name_en: string
+  room_name_th: string
+  building: string
+}
 export type Rule = { freq: 'daily' | 'weekly' | 'monthly'; interval: number; weekdays?: number[]; until: string }
 export type SeriesResult = { series_id: string | null; created: string[]; skipped: { date: string; reason: string }[] }
 
@@ -122,6 +144,23 @@ export async function findProfileByEmail(email: string) {
     .maybeSingle()
   if (error) throw error
   return data
+}
+
+/** Admin: save a room's whole equipment list, in display order (rows without an id are new; items left out are removed). */
+export const saveRoomItems = (room: string, rows: { id?: string; name: string; quantity: number; note: string | null }[]) =>
+  rpc<number>('admin_save_room_items', { p_room: room, p_rows: rows })
+/** Anyone: report a problem in a room, on one of its items (or null for something not on the list). */
+export const reportRepair = (room: string, itemId: string | null, description: string) =>
+  rpc<Repair>('report_repair', { p_room: room, p_item: itemId, p_description: description })
+/** Admin (HR): move a repair along, with an optional note the reporter can read (null keeps the note). */
+export const updateRepair = (id: string, status: RepairStatus, note: string | null) =>
+  rpc<Repair>('admin_update_repair', { p_id: id, p_status: status, p_note: note })
+/** A room's finished repairs, newest first (the unfinished ones are always loaded). */
+export async function finishedRepairs(room: string, limit = 10): Promise<Repair[]> {
+  const { data, error } = await supabase.from('repair_details').select('*').eq('room_code', room)
+    .in('status', ['fixed', 'closed']).order('resolved_at', { ascending: false }).limit(limit)
+  if (error) throw error
+  return (data as Repair[]) ?? []
 }
 
 /** Admin: everyone on the staff list, with their account details. */

@@ -9,6 +9,7 @@ import { Legend } from './components/Legend'
 import { PasswordGate } from './components/ChangePassword'
 import { MyBookings } from './components/MyBookings'
 import { RoomCalendar } from './components/RoomCalendar'
+import { RoomInfo } from './components/RoomInfo'
 import { RoomList } from './components/RoomList'
 import { SearchBar } from './components/SearchBar'
 import { SettingsModal } from './components/SettingsModal'
@@ -30,6 +31,7 @@ export default function App() {
   const [details, setDetails] = useState<string | null>(null)
   const [mineOpen, setMineOpen] = useState(false)
   const [adminOpen, setAdminOpen] = useState(false)
+  const [infoRoom, setInfoRoom] = useState<string | null>(null)
   const handedCount = mine.filter((b) => b.handover_unseen).length
   // One date drives the search bar, the room calendar and the all-rooms view.
   const setDate = (date: string) => setSearch((s) => (s.date === date ? s : { ...s, date }))
@@ -68,7 +70,7 @@ export default function App() {
             <RoomList search={search} selected={selected} onSelect={setSelected}
               onBook={(room) => setForm({ room, date: search.date, start: search.start!, end: search.end!, mode: 'new' })} />
             {selected && <RoomCalendar room={selected} search={search} onSlotClick={(s, e) => openNew(selected, s, e)} onEventClick={setDetails}
-              onDateChange={setDate} />}
+              onDateChange={setDate} onRoomInfo={() => setInfoRoom(selected)} />}
           </div>
         )}
         {!loading && (
@@ -78,6 +80,7 @@ export default function App() {
       </main>
       {mineOpen && <MyBookings onClose={() => setMineOpen(false)} onOpenBooking={(id) => { setMineOpen(false); setDetails(id) }} />}
       {adminOpen && <AdminPanel onClose={() => setAdminOpen(false)} />}
+      {infoRoom && <RoomInfo room={infoRoom} onClose={() => setInfoRoom(null)} />}
       {details && <BookingDetails bookingId={details} onClose={() => setDetails(null)} onEdit={(init) => { setDetails(null); setForm(init) }} />}
       <PasswordGate />
       {form && <BookingForm key={JSON.stringify(form)} init={form} onClose={() => setForm(null)} onBanned={banned}
