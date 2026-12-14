@@ -1,6 +1,7 @@
 import { roomState } from '../lib/availability'
 import { isoWeekday, toTimestamp } from '../lib/dates'
 import { t } from '../lib/i18n'
+import { unfinishedIn } from '../lib/repairs'
 import { buildingTone, roomName, roomsForSearch, type Search } from '../lib/search'
 import { useData } from '../state/data'
 import { useSession } from '../state/session'
@@ -12,7 +13,7 @@ export function RoomList({ search, selected, onSelect, onBook }: {
   onBook: (code: string) => void
 }) {
   const { lang, profile, isAdmin } = useSession()
-  const { rooms, bookings, holds, holidays } = useData()
+  const { rooms, bookings, holds, holidays, repairs = [] } = useData()
   const holiday = holidays.find((h) => h.day === search.date)
   const timed = Boolean(search.start && search.end)
   const start = timed ? toTimestamp(search.date, search.start!) : ''
@@ -40,7 +41,12 @@ export function RoomList({ search, selected, onSelect, onBook }: {
                   <li key={r.code}>
                     <button className={r.code === selected ? 'room selected' : 'room'} aria-pressed={r.code === selected} onClick={() => onSelect(r.code)}>
                       <span className="room-name">{roomName(r, lang)}</span>
-                      <span className="room-meta">{t('floor', lang)} {r.floor} · {r.seats_min}–{r.seats_max} {t('seats', lang)}</span>
+                      <span className="room-meta">
+                        {t('floor', lang)} {r.floor} · {r.seats_min}–{r.seats_max} {t('seats', lang)}
+                        {unfinishedIn(r.code, repairs).length > 0 && (
+                          <span className="room-repair"> · {t('openRepairsCount', lang).replace('{n}', String(unfinishedIn(r.code, repairs).length))}</span>
+                        )}
+                      </span>
                       {st && <span className={`state ${st}`}>{t(st, lang)}</span>}
                     </button>
                   </li>

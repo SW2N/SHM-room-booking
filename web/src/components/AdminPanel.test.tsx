@@ -16,7 +16,7 @@ const api = vi.hoisted(() => ({
 vi.mock('../lib/api', () => api)
 const reload = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
 const holidays = vi.hoisted(() => [{ day: '2099-01-02', name_th: 'ทดสอบ', name_en: 'Test' }, { day: '2100-05-05', name_th: 'ปีหน้า', name_en: 'Next year' }])
-vi.mock('../state/data', () => ({ useData: () => ({ holidays, reload }) }))
+vi.mock('../state/data', () => ({ useData: () => ({ holidays, reload, repairs: [], rooms: [], reloadRooms: reload }) }))
 vi.mock('../state/session', () => ({ useSession: () => ({ lang: 'en', opts: { lang: 'en', year: 'CE', format: 'long' } }) }))
 vi.mock('./Toast', () => ({ useToast: () => () => {} }))
 // Any query the panel makes resolves to no rows.

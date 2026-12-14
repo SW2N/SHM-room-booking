@@ -47,6 +47,42 @@ export type Hold = {
   expires_at: string
   holder_name: string
 }
+/** A kind of item on the master list, e.g. PEN-01 Red pen. */
+export type Equipment = { code: string; name: string; note: string | null }
+export type ItemStatus = 'working' | 'under_repair' | 'lost' | 'retired'
+/** One kind of item in one room, as it stands now. Nothing is deleted; an item that left is marked retired. */
+export type RoomItem = { id: string; room_code: string; item_code: string; quantity: number; status: ItemStatus; added_on: string | null; note: string | null }
+/** waiting = reported, waiting for HR; under_repair = someone is fixing it; fixed = done; closed = no repair needed. */
+export type RepairStatus = 'waiting' | 'under_repair' | 'fixed' | 'closed'
+/** A repair report as the screens read it (view repair_details). item_id null = something not on the room's list. */
+export type Repair = {
+  id: string
+  room_code: string
+  item_id: string | null
+  item_code: string | null
+  item_name: string | null
+  description: string
+  status: RepairStatus
+  assigned_to: string | null
+  admin_note: string | null
+  created_at: string
+  updated_at: string
+  resolved_at: string | null
+  reported_by: string | null
+  reporter_name: string | null
+  handler_name: string | null
+  room_name_en: string
+  room_name_th: string
+  building: string
+}
+/** What an upload is sent as (see admin_import_equipment). */
+export type MasterInput = { code: string; name: string; note: string | null }
+export type ItemInput = { room_code: string; item_code: string; quantity: number; status: ItemStatus; added_on: string | null; note: string | null }
+export type ImportResult = { master_added: number; master_changed: number; items_added: number; items_changed: number; items_counted: number }
+/** Report rows (admins only): use between counts, and repairs, per room and item. */
+export type UsageRow = { room_code: string; item_code: string; item_name: string; times_counted: number; first_counted_at: string; last_counted_at: string
+  first_quantity: number; last_quantity: number; used: number; restocked: number }
+export type RepairCountRow = { room_code: string; item_code: string | null; item_name: string | null; reports: number; fixed: number; unfinished: number; last_reported_at: string }
 export type Rule = { freq: 'daily' | 'weekly' | 'monthly'; interval: number; weekdays?: number[]; until: string }
 export type SeriesResult = { series_id: string | null; created: string[]; skipped: { date: string; reason: string }[] }
 
@@ -122,6 +158,35 @@ export async function findProfileByEmail(email: string) {
     .maybeSingle()
   if (error) throw error
   return data
+}
+
+/** Admin: save a room's whole equipment list, in display order (rows without an id are new; items left out are removed). */
+/** Admin (HR): save an uploaded Excel file. Rows are added or updated, nothing is removed, and every room row is kept as history. */
+export const importEquipment = (master: MasterInput[], items: ItemInput[], fileName: string) =>
+  rpc<ImportResult>('admin_import_equipment', { p_master: master, p_items: items, p_file: fileName })
+/** Anyone: report a problem in a room, on one of its items (or null for something not on the list). */
+export const reportRepair = (room: string, itemId: string | null, description: string) =>
+  rpc<Repair>('report_repair', { p_room: room, p_item: itemId, p_description: description })
+/** Admin (HR): move a repair along, with who is fixing it and a note the reporter can read (null keeps either). */
+export const updateRepair = (id: string, status: RepairStatus, note: string | null, assignedTo: string | null) =>
+  rpc<Repair>('admin_update_repair', { p_id: id, p_status: status, p_note: note, p_assigned_to: assignedTo })
+/** A room's finished repairs, newest first (the unfinished ones are always loaded). */
+export async function finishedRepairs(room: string, limit = 10): Promise<Repair[]> {
+  const { data, error } = await supabase.from('repair_details').select('*').eq('room_code', room)
+    .in('status', ['fixed', 'closed']).order('resolved_at', { ascending: false }).limit(limit)
+  if (error) throw error
+  return (data as Repair[]) ?? []
+}
+/** Admin: the per-room reports. */
+export async function usageReport(): Promise<UsageRow[]> {
+  const { data, error } = await supabase.from('room_item_usage').select('*').order('room_code').order('item_code')
+  if (error) throw error
+  return (data as UsageRow[]) ?? []
+}
+export async function repairReport(): Promise<RepairCountRow[]> {
+  const { data, error } = await supabase.from('room_item_repairs').select('*').order('room_code').order('reports', { ascending: false })
+  if (error) throw error
+  return (data as RepairCountRow[]) ?? []
 }
 
 /** Admin: everyone on the staff list, with their account details. */
