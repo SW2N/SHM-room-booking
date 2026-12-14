@@ -4,43 +4,56 @@
 
 ## Why
 
-People need to know what each room has (TV, projector, utensils, tools) before they book it, and there is no
-single place to report something broken or to see whether it is being fixed.
+People need to know what each room has (TV, projector, pens, tools) before they book it, and there is no single
+place to report something broken, see whether it is being fixed, or look back at what each room uses.
 
-## Decided (Sunpawat)
+## Decided (Sunpawat, 14 Dec 2026)
 
-- Each room keeps a list of what is in it.
-- Anyone signed in can report something broken in a room and see where the repair stands.
-- A report points at a specific item in a specific room.
-- Repairs are handled by the **admin, which is HR** (14 Dec 2026).
+1. **Equipment Master:** one list of item kinds, each with a code and a name (for example PEN-01 Red pen,
+   PJT-01 Projector). Room equipment is picked from it by dropdown, with quantity, status, date added and a note,
+   so HR cannot type an item that is not in the master.
+2. **Excel in the app:** an admin downloads the current lists as Excel (Admin → Equipment), fills it in and uploads
+   it. Rows that don't match the master, or that break a rule, are refused and listed by sheet and row; HR never
+   touches Supabase.
+3. **History:** an upload adds new rows and updates changed ones. Nothing is overwritten without a record or
+   deleted: every item row of every upload is kept as a dated count.
+4. **Repair steps:** Waiting for admin (new report) → Under repair (HR reviewed it and named who is fixing it) →
+   Working (HR closes it once fixed). Booking still shows a warning, never a block.
+5. **Reports per room**, built from that history: how many of each item were used between counts (pens per room)
+   and how often each item was reported for repair (how often a room's TV broke). Both can be downloaded as Excel.
+6. Repairs are handled by the **admin, which is HR**.
 
 ## Builder's calls (change any)
 
-1. **Who handles repairs:** anyone with the existing **Admin** role. HR staff who handle repairs need Admin on the
-   staff list, which also gives them the other admin powers (book weekends and holidays, lift bans, manage users and
-   holidays). A narrower "repairs only" role can be added later if that is too much.
-2. **Who edits equipment lists:** admins only.
-3. **Something not on the list:** a report can also be about "something else" (no item), with the description
-   saying what. Stops people being unable to report, say, the air conditioner before anyone has listed it.
-4. **Statuses:** Reported → Being repaired → Fixed, or Closed without repair. The admin can add a note the reporter
-   reads ("Technician booked for Friday"). Every change records who handled it and when.
-5. **Booking a room with an open repair is not blocked.** The room list shows "N repair open" under the room, the
-   calendar's room header shows a badge on its "Equipment & repairs" button, and the booking form shows which items
-   are reported and their status. Reason: most problems (a broken remote) don't stop a meeting, and a warning lets
-   people pick another room when it matters.
-6. **Removing an item** hides it from the list but keeps it in the database, so old reports still name it.
-7. **Everyone can read all reports** (like bookings), so people see a problem is already reported instead of
-   reporting it again. The form says so when the chosen item already has an open report.
-8. **No email notifications** (as for bookings, not in v1). Admins see open reports in a new **Repairs** tab in the
-   admin panel, with a badge counting reports nobody has started on.
-9. **Lists start empty.** HR fills them in through "Edit list" in each room.
+1. **Who is admin:** anyone with the existing Admin role. HR staff need Admin on the staff list, which also gives
+   the other admin powers. A narrower role can come later.
+2. **A fourth repair step, "Closed, no repair needed",** for a duplicate or mistaken report. It does not count in
+   the repair report.
+3. **Item status follows repairs:** while a repair is under way the item shows Under repair; when it is fixed, or
+   the last open repair is closed, it shows Working again. Lost or Retired items are left as they are.
+4. **Quantity can be 0** (all pens used up), up to 999.
+5. **"Used"** is the sum of every drop in quantity between two counts; **"Restocked"** is the sum of every rise.
+   Example: counts of 10, 4, 12, 7 give used 11 and restocked 8. Only uploads count, not repair changes.
+6. **An item that leaves a room** keeps its row with status Retired (or Lost). Staff don't see Retired items.
+7. **Something not on the list:** a report can be about "something else" (no item).
+8. **The in-room "Edit list" editor is gone**; the Excel upload is the one way to change lists, so every change is
+   in the history.
+9. **Everyone can read all reports**, so people see a problem is already reported. Only admins see upload history
+   and the reports.
+10. **No email notifications** in v1. Admins see open reports in the Repairs tab, with a badge counting reports
+   waiting for admin.
+11. **New library:** `exceljs`, loaded only when an admin downloads, to write the dropdowns and lookups.
 
 ## Data
 
-- `room_items` (room, name, quantity, note, order, removed_at). Names are unique per room.
-- `repair_requests` (room, item or none, description, status, reporter, admin note, handler, times).
-- View `repair_details` for the screens. Read by everyone signed in; writes only through
-  `admin_save_room_items`, `report_repair`, `admin_update_repair`. Both tables are on the realtime publication.
+- `equipment` (code, name, note): the master.
+- `room_items` (room, item code, quantity, status, date added, note), unique per room and item.
+- `equipment_uploads` (who, when, file name, counts) and `room_item_log` (one row per item per upload, plus each
+  status change a repair makes).
+- `repair_requests` (room, item or none, description, status, who is fixing it, admin note, handler, times).
+- Views `repair_details`, `room_item_usage`, `room_item_repairs`. Writes only through `admin_import_equipment`,
+  `report_repair` and `admin_update_repair`. `equipment`, `room_items` and `repair_requests` are on the realtime
+  publication.
 - Migrations `20261214000038_test_room_equipment_repairs.sql`, `20261214000039_room_equipment_repairs.sql`;
   test `supabase/tests/20_room_equipment_repairs.test.sql`.
 

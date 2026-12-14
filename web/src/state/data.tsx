@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { Booking, Hold, Holiday, Repair, Room, RoomItem } from '../lib/api'
+import type { Booking, Equipment, Hold, Holiday, Repair, Room, RoomItem } from '../lib/api'
 import { addDays, todayBkk, toTimestamp } from '../lib/dates'
 import { fetchAllPages, makeKeyedDebouncer } from '../lib/loading'
 import { supabase } from '../supabase'
@@ -12,7 +12,9 @@ type DataValue = {
   /** The signed-in person's own upcoming bookings, with no date limit. */
   mine: Booking[]
   holds: Hold[]
-  /** Every room's current equipment, in display order. */
+  /** The master list of item kinds, by code. */
+  equipment: Equipment[]
+  /** Every room's equipment as it stands now (retired items included). */
   items: RoomItem[]
   /** Repairs not finished yet (reported or being repaired), in every room. */
   repairs: Repair[]
@@ -36,6 +38,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [bookings, setBookings] = useState<Booking[]>([])
   const [mine, setMine] = useState<Booking[]>([])
   const [holds, setHolds] = useState<Hold[]>([])
+  const [equipment, setEquipment] = useState<Equipment[]>([])
   const [items, setItems] = useState<RoomItem[]>([])
   const [repairs, setRepairs] = useState<Repair[]>([])
   const [loading, setLoading] = useState(true)
@@ -95,13 +98,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const loadItems = useCallback(async () => {
-    const { data, error } = await supabase.from('room_items').select('id, room_code, name, quantity, note, sort')
-      .is('removed_at', null).order('room_code').order('sort')
-    if (!error) setItems((data as RoomItem[]) ?? [])
+    const [eq, it] = await Promise.all([
+      supabase.from('equipment').select('code, name, note').order('code'),
+      supabase.from('room_items').select('id, room_code, item_code, quantity, status, added_on, note').order('room_code').order('item_code'),
+    ])
+    if (!eq.error) setEquipment((eq.data as Equipment[]) ?? [])
+    if (!it.error) setItems((it.data as RoomItem[]) ?? [])
   }, [])
 
   const loadRepairs = useCallback(async () => {
-    const { data, error } = await supabase.from('repair_details').select('*').in('status', ['open', 'in_progress']).order('created_at')
+    const { data, error } = await supabase.from('repair_details').select('*').in('status', ['waiting', 'under_repair']).order('created_at')
     if (!error) setRepairs((data as Repair[]) ?? [])
   }, [])
 
@@ -146,6 +152,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'holds' }, () => later('holds', () => void loadHolds()))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'room_items' }, () => later('items', () => void loadItems()))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'equipment' }, () => later('items', () => void loadItems()))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'repair_requests' }, () => later('repairs', () => void loadRepairs()))
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') void reload()
@@ -170,8 +177,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ rooms, holidays, bookings, mine, holds, items, repairs, loading, setRange, reload, reloadRooms }),
-    [rooms, holidays, bookings, mine, holds, items, repairs, loading, setRange, reload, reloadRooms],
+    () => ({ rooms, holidays, bookings, mine, holds, equipment, items, repairs, loading, setRange, reload, reloadRooms }),
+    [rooms, holidays, bookings, mine, holds, equipment, items, repairs, loading, setRange, reload, reloadRooms],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

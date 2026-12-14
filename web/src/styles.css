@@ -316,8 +316,10 @@ ul.equipment li { display: flex; align-items: center; gap: var(--s2); flex-wrap:
 input.qty { width: 72px; min-width: 0; }
 table.sheet input.qty { min-width: 0; }
 .pill { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; }
-.pill.rp-open { background: var(--danger-soft); color: var(--danger); }
-.pill.rp-in_progress { background: var(--held); color: var(--held-text); }
+.pill.rp-waiting { background: var(--danger-soft); color: var(--danger); }
+.pill.rp-under_repair, .pill.is-under_repair { background: var(--held); color: var(--held-text); }
+.pill.is-lost { background: var(--danger-soft); color: var(--danger); }
+.pill.is-retired { background: var(--taken-soft); color: var(--text-2); }
 .pill.rp-fixed { background: var(--free-soft); color: var(--free); }
 .pill.rp-closed { background: var(--taken-soft); color: var(--text-2); }
 .repair-list { gap: 0; }
@@ -328,3 +330,8 @@ table.sheet input.qty { min-width: 0; }
 .repair-note { margin: 0; color: var(--accent-text); background: var(--accent-soft); padding: 4px var(--s2); border-radius: var(--radius); font-size: 13px; }
 .repair-admin { align-items: flex-end; margin-top: var(--s1); }
 .repair-admin label.grow { flex: 1 1 200px; }
+
+.import-preview { border: 1px solid var(--border, #ddd); border-radius: 8px; padding: 10px 12px; display: grid; gap: 4px; }
+.import-preview p { margin: 0; }
+ul.bad-rows { font-size: 0.85rem; max-height: 12rem; overflow: auto; }
+.equipment-admin h4 { margin: 12px 0 2px; }

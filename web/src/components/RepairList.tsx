@@ -8,11 +8,12 @@ import { useData } from '../state/data'
 import { useSession } from '../state/session'
 import { useToast } from './Toast'
 
-const STATUSES: RepairStatus[] = ['open', 'in_progress', 'fixed', 'closed']
+const STATUSES: RepairStatus[] = ['waiting', 'under_repair', 'fixed', 'closed']
 
 /**
- * Repair reports, each with where it stands, who reported it and the handler's note. Admins (HR) also get a status
- * picker and a note for the reporter on every row. withRoom adds the room's name (for the all-rooms list).
+ * Repair reports, each with where it stands, who reported it, who is fixing it and the handler's note. Admins (HR)
+ * also get a status picker, who is fixing it, and a note for the reporter on every row. A new report waits for the
+ * admin; under repair needs who is fixing it; fixed puts the item back to working. withRoom adds the room's name (for the all-rooms list).
  */
 export function RepairList({ repairs, withRoom, onChanged }: { repairs: Repair[]; withRoom?: boolean; onChanged?: () => void }) {
   const { lang } = useSession()
@@ -30,14 +31,15 @@ function RepairRow({ repair: r, withRoom, onChanged, lang }: { repair: Repair; w
   const toast = useToast()
   const [status, setStatus] = useState<RepairStatus>(r.status)
   const [note, setNote] = useState(r.admin_note ?? '')
+  const [who, setWho] = useState(r.assigned_to ?? '')
   const [busy, setBusy] = useState(false)
   const room = rooms.find((x) => x.code === r.room_code)
-  const changed = status !== r.status || note.trim() !== (r.admin_note ?? '')
+  const changed = status !== r.status || note.trim() !== (r.admin_note ?? '') || who.trim() !== (r.assigned_to ?? '')
 
   async function save() {
     setBusy(true)
     try {
-      await updateRepair(r.id, status, note.trim())
+      await updateRepair(r.id, status, note.trim(), who.trim())
       await reloadRooms()
       onChanged?.()
       toast(t('saved', lang))
@@ -59,6 +61,7 @@ function RepairRow({ repair: r, withRoom, onChanged, lang }: { repair: Repair; w
         {t('reportedBy', lang)} {r.reporter_name ?? '—'} · {formatDate(bkkDate(r.created_at), opts)}
         {r.handler_name ? ` · ${t('handledBy', lang)} ${r.handler_name}` : ''}
       </p>
+      {r.assigned_to && <p className="muted small">{t('beingFixedBy', lang)} {r.assigned_to}</p>}
       {!isAdmin && r.admin_note && <p className="repair-note">{r.admin_note}</p>}
       {isAdmin && (
         <div className="row repair-admin">
@@ -66,6 +69,9 @@ function RepairRow({ repair: r, withRoom, onChanged, lang }: { repair: Repair; w
             <select value={status} onChange={(e) => setStatus(e.target.value as RepairStatus)}>
               {STATUSES.map((s) => <option key={s} value={s}>{t(`rp_${s}` as StringKey, lang)}</option>)}
             </select>
+          </label>
+          <label>{t('assignedTo', lang)}
+            <input value={who} maxLength={100} placeholder={t('assignedToHint', lang)} onChange={(e) => setWho(e.target.value)} />
           </label>
           <label className="grow">{t('noteForReporter', lang)}
             <input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
